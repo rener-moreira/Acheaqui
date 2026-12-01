@@ -1,5 +1,7 @@
 import tkinter as tk 
+from tkinter import ttk
 from icones import criar_icone
+from banco import buscar
 
 #Icones - Adiciona icones para a tela de login 
 
@@ -8,6 +10,31 @@ icone_user = criar_icone("users-round", "#3B82F6", 36)
 icone_serv = criar_icone("building-2", "#34D399", 36)
 icone_aval = criar_icone("star", "#FBBF24", 36)
 icone_den = criar_icone("triangle-alert", "#FB923C", 36)
+
+
+# #Função para criar nova janela
+def tela_user(janela):
+    nova = tk.Toplevel(janela) # TopLevel -> Cria nova janela
+    nova.title("Usuarios")
+    nova.geometry("650x450")
+
+    # 1 -> Criar labels e entry (caixa de entrada: Nome, Senha, Cidade, E-mail) // Verificar na biblioteca: função para DATA e CHECKBOX
+
+    # Criar BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
+
+
+    colunas = ("id","nome", "email", "cidade", "ativo") # Colunas da consulta SQL
+
+    tabela = ttk.Treeview(nova, columns=colunas, show="headings") # Treeview -> Tabela do modulo ttk 
+    tabela.column("id", width=40, anchor="center")
+    tabela.column("cidade", width=60, anchor="center")
+    tabela.column("ativo", width=60, anchor="center")
+    tabela.pack(side="left", fill="both", expand=True)
+
+    dados = buscar()
+    for row in dados:
+        tabela.insert("", "end", values=tuple(row))
+
 
 janela = tk.Tk()
 janela.geometry("600x600")
@@ -44,6 +71,7 @@ bt_user = tk.Button(
     activeforeground="#9ca3af",
     relief="flat",
     bd=0,
+    command=lambda: tela_user(janela),
 )
 
 bt_user.grid(row=1, column=0, sticky="nsew", padx=10, pady=10)
