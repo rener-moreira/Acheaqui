@@ -16,7 +16,7 @@ def conexao():   #Executa conexão com o Postgres (credenciais no .env)
     return conectar
 
 #URL de conexão com o BD
-engine = create_engine(f"postgresql+psycopg2://postgres:{os.getenv("db_password")}@localhost:5432/AcheAqui")
+engine = create_engine(f"postgresql+psycopg2://postgres:{os.getenv("db_password")}@localhost:5432/{os.getenv("db_name")}")
 
 
 def buscar(): # Função mostrar todos os usuários do banco, ordena por id
