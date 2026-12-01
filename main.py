@@ -1,4 +1,40 @@
 import tkinter as tk 
+from tkinter import ttk
+from icones import criar_icone
+from banco import buscar
+
+#Icones - Adiciona icones para a tela de login 
+
+icone_menu = criar_icone("monitor", "#9ca3af", 50)
+icone_user = criar_icone("users-round", "#3B82F6", 36)
+icone_serv = criar_icone("building-2", "#34D399", 36)
+icone_aval = criar_icone("star", "#FBBF24", 36)
+icone_den = criar_icone("triangle-alert", "#FB923C", 36)
+
+
+# #Função para criar nova janela
+def tela_user(janela):
+    nova = tk.Toplevel(janela) # TopLevel -> Cria nova janela
+    nova.title("Usuarios")
+    nova.geometry("650x450")
+
+    # 1 -> Criar labels e entry (caixa de entrada: Nome, Senha, Cidade, E-mail) // Verificar na biblioteca: função para DATA e CHECKBOX
+
+    # Criar BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
+
+
+    colunas = ("id","nome", "email", "cidade", "ativo") # Colunas da consulta SQL
+
+    tabela = ttk.Treeview(nova, columns=colunas, show="headings") # Treeview -> Tabela do modulo ttk 
+    tabela.column("id", width=40, anchor="center")
+    tabela.column("cidade", width=60, anchor="center")
+    tabela.column("ativo", width=60, anchor="center")
+    tabela.pack(side="left", fill="both", expand=True)
+
+    dados = buscar()
+    for row in dados:
+        tabela.insert("", "end", values=tuple(row))
+
 
 janela = tk.Tk()
 janela.geometry("600x600")
@@ -11,6 +47,8 @@ titulo = tk.Label(
     janela,
     text="🖥\nMenu Principal",
     font=("Arial", 30, "bold"),
+    image=icone_menu.image,
+    compound="top",
     bg="#1e293b",
     fg="#9ca3af",
     pady=20
@@ -25,22 +63,28 @@ bt_user = tk.Button(
     janela,
     text="USUÁRIOS\nConsultar Usuários",
     font=("Arial", 18, "bold"),
+    image=icone_user.image,
+    compound="top",
     fg="#9ca3af",
     bg="#0b1220",
     activebackground="#1a2f5a",
     activeforeground="#9ca3af",
     relief="flat",
     bd=0,
+    command=lambda: tela_user(janela),
 )
 
 bt_user.grid(row=1, column=0, sticky="nsew", padx=10, pady=10)
 
 #Botão Avaliações
 
-bt_assen = tk.Button(
+
+bt_aval = tk.Button(
     janela,
     text="Avaliações\n Consultar Avaliações",
     font=("Arial", 18, "bold"),
+    image=icone_aval.image,
+    compound="top",
     fg="#9ca3af",
     bg="#150b1f",
     activebackground="#3a1d5c",
@@ -49,7 +93,8 @@ bt_assen = tk.Button(
     bd=0
 )
 
-bt_assen.grid(row=2, column=0, sticky="nsew", padx=10, pady=10)
+bt_aval.grid(row=2, column=0, sticky="nsew", padx=10, pady=10)
+
 
 #Botão Serviços 
 
@@ -57,6 +102,8 @@ bt_serv = tk.Button(
     janela,
     text="SERVIÇOS\nCadastro e consulta",
     font=("Arial", 18, "bold"),
+    image=icone_serv.image,
+    compound="top",
     fg="#9ca3af",
     bg="#06150f",
     activebackground="#0f3d2b",
@@ -72,6 +119,8 @@ bt_den = tk.Button(
     janela,
     text="DENÚNCIAS\nConsultar Denúncias",
     font=("Arial", 18, "bold"),
+    image=icone_den.image,
+    compound="top",
     fg="#9ca3af",
     bg="#1f1305",
     activebackground="#5a3410",
