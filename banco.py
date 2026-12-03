@@ -2,7 +2,9 @@ import psycopg2
 import os
 from dotenv import load_dotenv
 import tkinter as tk
+from tkinter import messagebox 
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import IntegrityError 
 
 load_dotenv()
 
@@ -23,4 +25,15 @@ def buscar(): # Função mostrar todos os usuários do banco, ordena por id
     with engine.connect() as connection:
         result = connection.execute(text("select id_user, nome, email, cidade, ativo from usuario order by id_user")) 
         return result.fetchall()
-        
+
+
+def inserte(nome, email, senha, cidade, data_nasc , estado): #Função de cadastro de usuario no BD
+
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO usuario (nome, email, senha_hash, cidade, data_nascimento, estado) VALUES (:nome, :email, :senha_hash, :cidade,:data_nascimento, :estado)") , {"nome":nome,"email": email,"senha_hash":senha, "cidade":cidade,"data_nascimento":data_nasc,"estado":estado})
+            return True
+
+    except IntegrityError:
+            return False
+            
