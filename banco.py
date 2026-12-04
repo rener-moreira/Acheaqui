@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 import tkinter as tk
 from tkinter import messagebox 
 from sqlalchemy import create_engine, text
-from sqlalchemy.exc import IntegrityError 
+from sqlalchemy.exc import IntegrityError, DataError
 
 load_dotenv()
 
@@ -21,7 +21,7 @@ def conexao():   #Executa conexão com o Postgres (credenciais no .env)
 engine = create_engine(f"postgresql+psycopg2://postgres:{os.getenv("db_password")}@localhost:5432/{os.getenv("db_name")}")
 
 
-def buscar(): # Função mostrar todos os usuários do banco, ordena por id
+def ler_user(): # Função mostrar todos os usuários do banco, ordena por id
     with engine.connect() as connection:
         result = connection.execute(text("select id_user, nome, email, cidade, ativo from usuario order by id_user")) 
         return result.fetchall()
@@ -31,9 +31,35 @@ def inserte(nome, email, senha, cidade, data_nasc , estado): #Função de cadast
 
     try:
         with engine.begin() as conn:
-            conn.execute(text("INSERT INTO usuario (nome, email, senha_hash, cidade, data_nascimento, estado) VALUES (:nome, :email, :senha_hash, :cidade,:data_nascimento, :estado)") , {"nome":nome,"email": email,"senha_hash":senha, "cidade":cidade,"data_nascimento":data_nasc,"estado":estado})
+            conn.execute(text(
+                 "INSERT INTO usuario (nome, email, senha_hash, cidade, data_nascimento, estado) VALUES (:nome, :email, :senha_hash, :cidade,:data_nascimento, :estado)"
+                 ),
+                 {
+                      "nome":nome,"email": email,"senha_hash":senha, "cidade":cidade,"data_nascimento":data_nasc,"estado":estado
+                      }
+                      )
             return True
 
-    except IntegrityError:
+    except IntegrityError or DataError:
             return False
-            
+
+
+
+def atualizar(id_user,nome, email, senha, cidade, data_nasc , estado): #Função para ATUALIZAR informações do Usuario
+     with engine.begin() as conn:
+                 conn.execute(text(
+                      "UPDATE usuario SET nome=:nome, email=:email, senha_hash=:senha, cidade=:cidade, data_nascimento=:data_nasc, estado=:estado WHERE id_user=:id"
+                 ),
+                 {
+                     "nome":nome,"email": email,"senha":senha, "cidade":cidade,"data_nasc":data_nasc,"estado":estado, "id":id_user
+                 })
+
+
+
+def deletar(id_user):
+     with engine.begin() as conn:
+          conn.execute(text(
+               "DELETE FROM usuario WHERE id_user=:id"
+          ),
+          {"id":id_user}
+          )
