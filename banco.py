@@ -63,3 +63,14 @@ def deletar(id_user):
           ),
           {"id":id_user}
           )
+
+
+def ler_servicos(): # Lista os serviços com o nome do tipo, ordena por id
+    with engine.connect() as connection:
+        result = connection.execute(text("""
+            SELECT s.id_servico, s.nome, t.nome AS tipo, s.orgao_responsavel, s.telefone, s.ativo
+            FROM servico_publico s
+            JOIN tipo_servico t ON s.id_tipo = t.id_tipo
+            ORDER BY s.id_servico
+        """))
+        return result.fetchall()

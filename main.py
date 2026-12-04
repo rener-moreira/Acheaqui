@@ -1,7 +1,7 @@
 import tkinter as tk 
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos
 from sqlalchemy.exc import DataError
 
 #Icones - Adiciona icones para a tela de login 
@@ -100,6 +100,28 @@ def tela_user(janela):
         tabela.insert("", "end", values=tuple(row))
 
 
+def tela_servicos(janela):
+    nova = tk.Toplevel(janela)
+    nova.title("Serviços")
+    nova.geometry("800x450")
+    nova.columnconfigure(0, weight=1)
+    nova.rowconfigure(0, weight=1)
+
+    colunas = ("id", "nome", "tipo", "orgao", "telefone", "ativo")
+
+    tabela = ttk.Treeview(nova, columns=colunas, show="headings")
+    for coluna in colunas:
+        tabela.heading(coluna, text=coluna.capitalize())
+        tabela.column(coluna, width=120)
+    tabela.column("id", width=40, anchor="center")
+    tabela.column("ativo", width=60, anchor="center")
+    tabela.grid(row= 5, column= 0, columnspan= 4, sticky="nsew")
+
+    dados = ler_servicos()
+    for row in dados:
+        tabela.insert("", "end", values=tuple(row))
+
+
 #TELA PRINCIPAL
 
 janela = tk.Tk()
@@ -175,7 +197,8 @@ bt_serv = tk.Button(
     activebackground="#0f3d2b",
     activeforeground="#9ca3af",
     relief="flat",
-    bd=0
+    bd=0,
+    command=lambda: tela_servicos(janela),
 )
 bt_serv.grid(row=1, column=1, sticky="nsew", padx=10, pady=10)
 
