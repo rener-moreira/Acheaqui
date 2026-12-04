@@ -1,7 +1,8 @@
 import tkinter as tk 
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import buscar
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos
+from sqlalchemy.exc import DataError
 
 #Icones - Adiciona icones para a tela de login 
 
@@ -16,12 +17,75 @@ icone_den = criar_icone("triangle-alert", "#FB923C", 36)
 def tela_user(janela):
     nova = tk.Toplevel(janela) # TopLevel -> Cria nova janela
     nova.title("Usuarios")
-    nova.geometry("650x450")
+    nova.geometry("600x450")
+    nova.columnconfigure((0, 1, 2, 3), weight=1)
+    
 
-    # 1 -> Criar labels e entry (caixa de entrada: Nome, Senha, Cidade, E-mail) // Verificar na biblioteca: função para DATA e CHECKBOX
+    #Label de Messagem -> Mensagens de SUCESSO e ERRO 
 
-    # Criar BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
+    messagem = tk.Label(nova, text="Rener LINDO", font=("Arial", 20, "bold"))
+    messagem.grid(row=7, column=0, columnspan=4)
 
+    # 1 -> Labels e Entry para receber dados dos usuários
+
+    id_user = tk.Label(nova, text="ID:", font=("Arial", 12, "bold"))
+    entrada_id = tk.Entry(nova, width=25)
+
+    nome = tk.Label(nova,text="Nome: ", font=("Arial", 12, "bold"))
+    entrada_nome = tk.Entry(nova, width=25)
+
+    senha = tk.Label(nova,text="Senha:", font=("Arial", 12, "bold"))
+    entrada_senha = tk.Entry(nova, width=25)
+
+    email = tk.Label(nova, text="Email:", font=("Arial", 12, "bold"))
+    entrada_email = tk.Entry(nova, width=25)
+
+    data_nasc = tk.Label(nova, text="D. Nasc.:", font=("Arial", 12, "bold"))
+    entrada_data = tk.Entry(nova, width=25)
+
+    cidade = tk.Label(nova, text="Cidade:", font=("Arial", 12, "bold"))
+    entrada_cidade = tk.Entry(nova, width=25)
+
+    estado = tk.Label(nova, text="Estado:", font=("Arial", 12, "bold"))
+    entrada_estado = tk.Entry(nova, width=25)
+
+
+    id_user.grid(row=0, column=0, columnspan=3)
+    entrada_id.grid(row=0, column=1, columnspan=4)
+
+    nome.grid(row=1, column=0)
+    entrada_nome.grid(row=1, column=1)
+
+    senha.grid(row=2, column=0)
+    entrada_senha.grid(row=2, column=1)
+
+    email.grid(row=1, column=2)
+    entrada_email.grid(row=1, column=3)
+
+    data_nasc.grid(row=2, column=2)
+    entrada_data.grid(row=2, column=3)
+
+    cidade.grid(row=3, column=0)
+    entrada_cidade.grid(row=3, column=1)
+
+    estado.grid(row=3, column=2)
+    entrada_estado.grid(row=3, column=3)
+
+    #BOTÕES -> Executam as Funções no Banco (banco.py)
+    # Cria BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
+
+    inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:inserte(entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
+
+    editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:atualizar( entrada_id.get(),entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
+    excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:deletar(entrada_id.get()))
+    limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"))
+
+    inserir.grid(row=4, column=0)
+    editar.grid(row=4, column=1)
+    excluir.grid(row=4, column=2)
+    limpar.grid(row=4, column=3)
+
+    #Tabela do banco - Função (Buscar)
 
     colunas = ("id","nome", "email", "cidade", "ativo") # Colunas da consulta SQL
 
@@ -29,12 +93,36 @@ def tela_user(janela):
     tabela.column("id", width=40, anchor="center")
     tabela.column("cidade", width=60, anchor="center")
     tabela.column("ativo", width=60, anchor="center")
-    tabela.pack(side="left", fill="both", expand=True)
+    tabela.grid(row= 5, column= 0, columnspan= 4, sticky="nsew")
 
-    dados = buscar()
+    dados = ler_user()
     for row in dados:
         tabela.insert("", "end", values=tuple(row))
 
+
+def tela_servicos(janela):
+    nova = tk.Toplevel(janela)
+    nova.title("Serviços")
+    nova.geometry("800x450")
+    nova.columnconfigure(0, weight=1)
+    nova.rowconfigure(0, weight=1)
+
+    colunas = ("id", "nome", "tipo", "orgao", "telefone", "ativo")
+
+    tabela = ttk.Treeview(nova, columns=colunas, show="headings")
+    for coluna in colunas:
+        tabela.heading(coluna, text=coluna.capitalize())
+        tabela.column(coluna, width=120)
+    tabela.column("id", width=40, anchor="center")
+    tabela.column("ativo", width=60, anchor="center")
+    tabela.grid(row= 5, column= 0, columnspan= 4, sticky="nsew")
+
+    dados = ler_servicos()
+    for row in dados:
+        tabela.insert("", "end", values=tuple(row))
+
+
+#TELA PRINCIPAL
 
 janela = tk.Tk()
 janela.geometry("600x600")
@@ -45,7 +133,7 @@ janela.configure(bg="#0b0f14")
 
 titulo = tk.Label(
     janela,
-    text="🖥\nMenu Principal",
+    text="Menu Principal",
     font=("Arial", 30, "bold"),
     image=icone_menu.image,
     compound="top",
@@ -109,7 +197,8 @@ bt_serv = tk.Button(
     activebackground="#0f3d2b",
     activeforeground="#9ca3af",
     relief="flat",
-    bd=0
+    bd=0,
+    command=lambda: tela_servicos(janela),
 )
 bt_serv.grid(row=1, column=1, sticky="nsew", padx=10, pady=10)
 
