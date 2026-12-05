@@ -1,7 +1,7 @@
 import tkinter as tk 
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico
 from sqlalchemy.exc import DataError
 
 #Icones - Adiciona icones para a tela de login 
@@ -75,7 +75,6 @@ def tela_user(janela):
     # Cria BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
 
     inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:inserte(entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
-
     editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:atualizar( entrada_id.get(),entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
     excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:deletar(entrada_id.get()))
     limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"))
@@ -99,14 +98,36 @@ def tela_user(janela):
     for row in dados:
         tabela.insert("", "end", values=tuple(row))
 
-
+#TELA de serviços
 def tela_servicos(janela):
     nova = tk.Toplevel(janela)
     nova.title("Serviços")
     nova.geometry("800x450")
-    nova.columnconfigure(0, weight=1)
-    nova.rowconfigure(0, weight=1)
+    nova.columnconfigure((1, 3), weight=1)
+    nova.rowconfigure(6, weight=1)
 
+    fonte = ("Arial", 12, "bold")
+
+    def criar_campo(texto, linha, coluna):
+        tk.Label(nova, text=texto, font=fonte).grid(row=linha, column=coluna, sticky="e", padx=5, pady=3)
+        entrada = tk.Entry(nova, width=25)
+        entrada.grid(row=linha, column=coluna + 1, sticky="ew", padx=5, pady=3)
+        return entrada
+
+    entrada_id = criar_campo("ID:", 0, 0)
+    entrada_nome = criar_campo("Nome:", 1, 0)
+    entrada_orgao = criar_campo("Órgão:", 2, 0)
+    entrada_endereco = criar_campo("Endereço:", 2, 2)
+    entrada_latitude = criar_campo("Latitude:", 3, 0)
+    entrada_longitude = criar_campo("Longitude", 3, 2)
+    entrada_horario = criar_campo("Horário:", 4, 0)
+    entrada_telefone = criar_campo("Telefone:", 4, 2)
+
+    tipos = {nome: id_tipo for id_tipo, nome in ler_tipos()}
+    tk.Label(nova, text="Tipo:", font=fonte).grid(row=1, column=2, sticky="e", padx=5)
+    combo_tipo = ttk.Combobox(nova, values=list(tipos), state="readonly")
+    combo_tipo.grid(row=1, column=3, sticky="ew", padx=5)
+    
     colunas = ("id", "nome", "tipo", "orgao", "telefone", "ativo")
 
     tabela = ttk.Treeview(nova, columns=colunas, show="headings")
@@ -115,7 +136,7 @@ def tela_servicos(janela):
         tabela.column(coluna, width=120)
     tabela.column("id", width=40, anchor="center")
     tabela.column("ativo", width=60, anchor="center")
-    tabela.grid(row= 5, column= 0, columnspan= 4, sticky="nsew")
+    tabela.grid(row= 6, column= 0, columnspan= 4, sticky="nsew")
 
     dados = ler_servicos()
     for row in dados:
