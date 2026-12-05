@@ -75,7 +75,6 @@ def tela_user(janela):
     # Cria BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
 
     inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:inserte(entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
-
     editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:atualizar( entrada_id.get(),entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
     excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:deletar(entrada_id.get()))
     limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"))
@@ -110,7 +109,7 @@ def tela_servicos(janela):
     fonte = ("Arial", 12, "bold")
 
     def criar_campo(texto, linha, coluna):
-        tk.Label(nova, text=texto).grid(row=linha, column=coluna, sticky="e", padx=5, pady=3)
+        tk.Label(nova, text=texto, font=fonte).grid(row=linha, column=coluna, sticky="e", padx=5, pady=3)
         entrada = tk.Entry(nova, width=25)
         entrada.grid(row=linha, column=coluna + 1, sticky="ew", padx=5, pady=3)
         return entrada
@@ -120,10 +119,14 @@ def tela_servicos(janela):
     entrada_orgao = criar_campo("Órgão:", 2, 0)
     entrada_endereco = criar_campo("Endereço:", 2, 2)
     entrada_latitude = criar_campo("Latitude:", 3, 0)
-    entranda_longitude = criar_campo("Longitude", 3, 2)
+    entrada_longitude = criar_campo("Longitude", 3, 2)
     entrada_horario = criar_campo("Horário:", 4, 0)
     entrada_telefone = criar_campo("Telefone:", 4, 2)
 
+    tipos = {nome: id_tipo for id_tipo, nome in ler_tipos()}
+    tk.Label(nova, text="Tipo:", font=fonte).grid(row=1, column=2, sticky="e", padx=5)
+    combo_tipo = ttk.Combobox(nova, values=list(tipos), state="readonly")
+    combo_tipo.grid(row=1, column=3, sticky="ew", padx=5)
     
     colunas = ("id", "nome", "tipo", "orgao", "telefone", "ativo")
 
