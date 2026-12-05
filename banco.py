@@ -74,3 +74,31 @@ def ler_servicos(): # Lista os serviços com o nome do tipo, ordena por id
             ORDER BY s.id_servico
         """))
         return result.fetchall()
+
+def inserir_servico(nome, id_tipo, orgao, endereco, latitude, longitude, horario, telefone):
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("""
+            INSERT INTO servico_publico
+                (nome, id_tipo, orgao_responsavel, endereco, latitude, longitude, horario_funcionamento, telefone)
+            VALUES
+                (:nome, :id_tipo, :orgao, :endereco, :latitude, :longitude, :horario, :telefone)
+        """),
+        {
+            "nome": nome,
+            "id_tipo": id_tipo,
+            "orgao": orgao,
+            "endereco": endereco,
+            "latitude": latitude,
+            "longitude": longitude,
+            "horario": horario or None,
+            "telefone": telefone
+        })
+        return True
+    except (IntegrityError, DataError):
+        return False
+
+def ler_tipos():
+     with engine.connect() as connection:
+          result = connection.execute(text("SELECT id_tipo, nome FROM tipo_servico ORDER BY nome"))
+          return result.fetchall()
