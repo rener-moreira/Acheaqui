@@ -119,7 +119,7 @@ def tela_servicos(janela):
     entrada_orgao = criar_campo("Órgão:", 2, 0)
     entrada_endereco = criar_campo("Endereço:", 2, 2)
     entrada_latitude = criar_campo("Latitude:", 3, 0)
-    entrada_longitude = criar_campo("Longitude", 3, 2)
+    entrada_longitude = criar_campo("Longitude:", 3, 2)
     entrada_horario = criar_campo("Horário:", 4, 0)
     entrada_telefone = criar_campo("Telefone:", 4, 2)
 
@@ -138,9 +138,35 @@ def tela_servicos(janela):
     tabela.column("ativo", width=60, anchor="center")
     tabela.grid(row= 6, column= 0, columnspan= 4, sticky="nsew")
 
-    dados = ler_servicos()
-    for row in dados:
-        tabela.insert("", "end", values=tuple(row))
+    def atualizar_tabela():
+            tabela.delete(*tabela.get_children())
+            for row in ler_servicos():
+                tabela.insert("", "end", values=tuple(row))
+    
+    def inserir():
+        nome = entrada_nome.get().strip()
+        tipo = combo_tipo.get()
+        orgao = entrada_orgao.get().strip()
+        endereco = entrada_endereco.get().strip()
+        latitude = entrada_latitude.get().strip().replace(",", ".")
+        longitude = entrada_longitude.get().strip().replace(",", ".")
+        horario = entrada_horario.get().strip()
+        telefone = entrada_telefone.get().strip()
+
+        if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
+            messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
+            return
+    
+    botoes = tk.Frame(nova)
+    botoes.grid(row=5, column=0, columnspan=4, sticky="ew", pady=8)
+    botoes.columnconfigure((0, 1, 2, 3), weight=1)
+    
+    tk.Button(botoes, text="INSERIR", font=fonte, command=inserir).grid(row=0, column=0)
+    tk.Button(botoes, text="EDITAR", font=fonte, state="disabled").grid(row=0, column=1)
+    tk.Button(botoes, text="EXCLUIR", font=fonte, state="disabled").grid(row=0, column=2)
+    tk.Button(botoes, text="LIMPAR", font=fonte, state="disabled").grid(row=0, column=3)
+    
+    atualizar_tabela()
 
 
 #TELA PRINCIPAL
