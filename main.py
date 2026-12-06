@@ -90,6 +90,8 @@ def tela_user(janela):
      entrada_email.delete(0, tk.END)
      entrada_senha.delete(0, tk.END)
      entrada_cidade.delete(0, tk.END)
+     entrada_data.delete(0, tk.END)
+     entrada_estado.delete(0, tk.END)
 
      messagem.configure(text="Tela Limpa")
     
