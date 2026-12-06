@@ -93,6 +93,7 @@ def tela_user(janela):
      entrada_data.delete(0, tk.END)
      entrada_estado.delete(0, tk.END)
 
+
      messagem.configure(text="Tela Limpa")
     
 
