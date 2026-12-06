@@ -77,18 +77,30 @@ def tela_user(janela):
     inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:inserte(entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
     editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:atualizar( entrada_id.get(),entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
     excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:deletar(entrada_id.get()))
-    limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"))
+    limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"), command=lambda:limpar_tela())
 
     inserir.grid(row=4, column=0)
     editar.grid(row=4, column=1)
     excluir.grid(row=4, column=2)
     limpar.grid(row=4, column=3)
 
+    def limpar_tela():
+     entrada_id.delete(0, tk.END)
+     entrada_nome.delete(0, tk.END)
+     entrada_email.delete(0, tk.END)
+     entrada_senha.delete(0, tk.END)
+     entrada_cidade.delete(0, tk.END)
+
+     messagem.configure(text="Tela Limpa")
+    
+
     #Tabela do banco - Função (Buscar)
 
-    colunas = ("id","nome", "email", "cidade", "ativo") # Colunas da consulta SQL
+    colunas = ("id","nome", "email", "cidade", "ativo") # Colunas da Tabela do BD
 
     tabela = ttk.Treeview(nova, columns=colunas, show="headings") # Treeview -> Tabela do modulo ttk 
+    for coluna in colunas:
+        tabela.heading(coluna, text=coluna.capitalize())
     tabela.column("id", width=40, anchor="center")
     tabela.column("cidade", width=60, anchor="center")
     tabela.column("ativo", width=60, anchor="center")
