@@ -1,8 +1,7 @@
 import tkinter as tk 
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico
-from sqlalchemy.exc import DataError
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos
 
 #Icones - Adiciona icones para a tela de login 
 
@@ -153,10 +152,42 @@ def tela_servicos(janela):
     tabela.column("ativo", width=60, anchor="center")
     tabela.grid(row= 6, column= 0, columnspan= 4, sticky="nsew")
 
-    def atualizar_tabela():
-            tabela.delete(*tabela.get_children())
-            for row in ler_servicos():
-                tabela.insert("", "end", values=tuple(row))
+    def atualizar_tabela(filtros=None):
+        tabela.delete(*tabela.get_children())
+        rows = filtrar_servicos(**filtros) if filtros else ler_servicos()
+        for row in rows:
+            tabela.insert("", "end", values=tuple(row))
+
+    def buscar():
+        id_texto = entrada_id.get().strip()
+        lat_texto = entrada_latitude.get().strip().replace(",", ".")
+        lon_texto = entrada_longitude.get().strip().replace(",", ".")
+        tipo_selecionado = combo_tipo.get()
+
+        try:
+            id_num = int(id_texto) if id_texto else None
+            lat_num = float(lat_texto) if lat_texto else None
+            lon_num = float(lon_texto) if lon_texto else None
+        except ValueError:
+            messagebox.showwarning(
+                "Atenção",
+                "ID deve ser um número inteiro e Latitude/Longitude devem ser números válidos.",
+                parent=nova,
+            )
+            return
+
+        filtros = {
+            "id_servico": id_num,
+            "nome": entrada_nome.get().strip() or None,
+            "id_tipo": tipos[tipo_selecionado] if tipo_selecionado else None,
+            "orgao": entrada_orgao.get().strip() or None,
+            "endereco": entrada_endereco.get().strip() or None,
+            "latitude": lat_num,
+            "longitude": lon_num,
+            "horario": entrada_horario.get().strip() or None,
+            "telefone": entrada_telefone.get().strip() or None,
+        }
+        atualizar_tabela(filtros)
     
     def inserir():
         nome = entrada_nome.get().strip()
@@ -216,7 +247,6 @@ def tela_servicos(janela):
         if deletar_servico(int(id_servico)):
             messagebox.showinfo("Sucesso", "Serviço excluído.", parent=nova)
             limpar()
-            atualizar_tabela()
         else:
             messagebox.showerror("Erro", "Não foi possível excluir. o ID pode não existir", parent=nova)
 
@@ -224,6 +254,7 @@ def tela_servicos(janela):
         for campo in (entrada_id, entrada_nome, entrada_orgao, entrada_endereco, entrada_latitude, entrada_longitude, entrada_horario, entrada_telefone):
             campo.delete(0, tk.END)
         combo_tipo.set("")
+        atualizar_tabela()
 
     def selecionar(event):
         item = tabela.selection()
@@ -247,12 +278,13 @@ def tela_servicos(janela):
 
     botoes = tk.Frame(nova)
     botoes.grid(row=5, column=0, columnspan=4, sticky="ew", pady=8)
-    botoes.columnconfigure((0, 1, 2, 3), weight=1)
+    botoes.columnconfigure((0, 1, 2, 3, 4), weight=1)
     
     tk.Button(botoes, text="INSERIR", font=fonte, command=inserir).grid(row=0, column=0)
-    tk.Button(botoes, text="EDITAR", font=fonte, command=editar).grid(row=0, column=1)
-    tk.Button(botoes, text="EXCLUIR", font=fonte, command=excluir).grid(row=0, column=2)
-    tk.Button(botoes, text="LIMPAR", font=fonte, command=limpar).grid(row=0, column=3)
+    tk.Button(botoes, text="BUSCAR", font=fonte, command=buscar).grid(row=0, column=1)
+    tk.Button(botoes, text="EDITAR", font=fonte, command=editar).grid(row=0, column=2)
+    tk.Button(botoes, text="EXCLUIR", font=fonte, command=excluir).grid(row=0, column=3)
+    tk.Button(botoes, text="LIMPAR", font=fonte, command=limpar).grid(row=0, column=4)
     
     atualizar_tabela()
 
