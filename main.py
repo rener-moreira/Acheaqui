@@ -1,4 +1,5 @@
-import tkinter as tk 
+import tkinter as tk
+import re
 from tkinter import ttk, messagebox
 from icones import criar_icone
 from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos
@@ -190,24 +191,51 @@ def tela_servicos(janela):
         atualizar_tabela(filtros)
     
     def inserir():
-        nome = entrada_nome.get().strip()
-        tipo = combo_tipo.get()
-        orgao = entrada_orgao.get().strip()
-        endereco = entrada_endereco.get().strip()
-        latitude = entrada_latitude.get().strip().replace(",", ".")
-        longitude = entrada_longitude.get().strip().replace(",", ".")
-        horario = entrada_horario.get().strip()
-        telefone = entrada_telefone.get().strip()
-
-        if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
-            messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
+        dados = ler_campos()
+        if dados is None:
             return
-
-        if inserir_servico(nome, tipos[tipo], orgao, endereco, latitude, longitude, horario, telefone):
+        if inserir_servico(*dados):
             messagebox.showinfo("Sucesso", "Serviço cadastrado.", parent=nova)
             atualizar_tabela()
         else:
-            messagebox.showerror("Erro", "Não foi possível cadastrar. Verifique se o serviço já existe e se os valores são válidos.", parent=nova)
+            messagebox.showerror(
+                "Erro",
+                "Não foi possível cadastrar. Verifique se o serviço já existe e se os valores são válidos.",
+                parent=nova,
+            )
+    
+    def validar_dados_servico(nome, endereco, lat_num, lon_num, telefone):
+        if len(nome) < 3:
+            messagebox.showwarning("Atenção", "Informe um nome válido para o serviço (mínimo 3 caracteres).", parent=nova)
+            return False
+
+        if len(endereco) < 5:
+            messagebox.showwarning("Atenção", "Informe um endereço válido (mínimo 5 caracteres).", parent=nova)
+            return False    
+
+        if not (-90 <= lat_num <= 90):
+            messagebox.showwarning("Atenção", "Latitude deve estar entre -90 e 90.", parent=nova)
+            return False
+
+        if not (-180 <= lon_num <= 180):
+            messagebox.showwarning("Atenção", "Longitude deve estar entre -180 e 180.", parent=nova)
+            return False
+
+        if len(telefone) > 20 or not re.fullmatch(r"[0-9()\-\s+]+", telefone):
+            messagebox.showwarning(
+                "Atenção",
+                "Telefone inválido. Use formato como (88) 3412-1001 ou apenas números (até 20 caracteres).",
+                parent=nova,
+            )
+            return False
+
+        apenas_digitos = re.sub(r"\D", "", telefone)
+        if len(apenas_digitos) < 8:
+            messagebox.showwarning("Atenção", "Informe um telefone com pelo menos 8 dígitos.", parent=nova)
+            return False
+
+        return True
+
     def ler_campos():
             nome = entrada_nome.get().strip()
             tipo = combo_tipo.get()
@@ -221,7 +249,18 @@ def tela_servicos(janela):
             if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
                 messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
                 return None
-            return nome, tipos[tipo], orgao, endereco, latitude, longitude, horario, telefone
+
+            try:
+                lat_num = float(latitude)
+                lon_num = float(longitude)
+            except ValueError:
+                messagebox.showwarning("Atenção", "Latitude e Longitude devem ser números válidos.", parent=nova)
+                return None
+
+            if not validar_dados_servico(nome, endereco, lat_num, lon_num, telefone):
+                return None
+
+            return nome, tipos[tipo], orgao, endereco, lat_num, lon_num, horario, telefone
 
     def editar():
         id_servico = entrada_id.get().strip()
@@ -251,10 +290,22 @@ def tela_servicos(janela):
             messagebox.showerror("Erro", "Não foi possível excluir. o ID pode não existir", parent=nova)
 
     def limpar():
-        for campo in (entrada_id, entrada_nome, entrada_orgao, entrada_endereco, entrada_latitude, entrada_longitude, entrada_horario, entrada_telefone):
+        limpar_campos()
+        atualizar_tabela()
+
+    def limpar_campos():
+        for campo in (
+            entrada_id,
+            entrada_nome,
+            entrada_orgao,
+            entrada_endereco,
+            entrada_latitude,
+            entrada_longitude,
+            entrada_horario,
+            entrada_telefone,
+        ):
             campo.delete(0, tk.END)
         combo_tipo.set("")
-        atualizar_tabela()
 
     def selecionar(event):
         item = tabela.selection()
@@ -263,7 +314,7 @@ def tela_servicos(janela):
         dados = buscar_servico(tabela.item(item[0])["values"][0])
         if dados is None:
             return
-        limpar()
+        limpar_campos()
         entrada_id.insert(0, dados.id_servico)
         entrada_nome.insert(0, dados.nome)
         entrada_orgao.insert(0, dados.orgao_responsavel)
