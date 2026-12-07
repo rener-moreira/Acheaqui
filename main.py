@@ -1,7 +1,7 @@
 import tkinter as tk 
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico
 from sqlalchemy.exc import DataError
 
 #Icones - Adiciona icones para a tela de login 
@@ -192,6 +192,20 @@ def tela_servicos(janela):
                 return None
             return nome, tipos[tipo], orgao, endereco, latitude, longitude, horario, telefone
 
+    def editar():
+        id_servico = entrada_id.get().strip()
+        if not id_servico.isdigit():
+            messagebox.showwarning("Atenção", "Informe o ID do serviço (ou clique em uma linha da tabela).", parent=nova)
+            return
+        dados = ler_campos()
+        if dados is None:
+            return
+        if atualizar_servico(int(id_servico), *dados):
+            messagebox.showinfo("Sucesso", "Serviço atualizado.", parent=nova)
+            atualizar_tabela()
+        else:
+            messagebox.showerror("Erro", "Não foi possível atualizar. Verifique se o ID existe e se o serviço não está duplicado.", parent=nova)
+
     def excluir():
         id_servico = entrada_id.get().strip()
         if not id_servico.isdigit():
@@ -236,7 +250,7 @@ def tela_servicos(janela):
     botoes.columnconfigure((0, 1, 2, 3), weight=1)
     
     tk.Button(botoes, text="INSERIR", font=fonte, command=inserir).grid(row=0, column=0)
-    tk.Button(botoes, text="EDITAR", font=fonte, state="disabled").grid(row=0, column=1)
+    tk.Button(botoes, text="EDITAR", font=fonte, command=editar).grid(row=0, column=1)
     tk.Button(botoes, text="EXCLUIR", font=fonte, command=excluir).grid(row=0, column=2)
     tk.Button(botoes, text="LIMPAR", font=fonte, command=limpar).grid(row=0, column=3)
     

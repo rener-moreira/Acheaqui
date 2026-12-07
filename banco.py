@@ -111,6 +111,24 @@ def deletar_servico(id_servico):
     except (IntegrityError, DataError):
         return False
 
+def atualizar_servico(id_servico, nome, id_tipo, orgao, endereco, latitude, longitude, horario, telefone):
+     try:
+          with engine.begin() as conn:
+               result = conn.execute(text("""
+                    UPDATE servico_publico
+                    SET nome=:nome, id_tipo=:id_tipo, orgao_responsavel=:orgao, endereco=:endereco,
+                        latitude=:latitude, longitude=:longitude, horario_funcionamento=:horario, telefone=:telefone
+                    WHERE id_servico=:id
+               """), {
+                    "id": id_servico, "nome": nome, "id_tipo": id_tipo, "orgao": orgao,
+                    "endereco": endereco, "latitude": latitude, "longitude": longitude,
+                    "horario": horario or None, "telefone": telefone
+                    
+               })
+               return result.rowcount > 0
+     except (IntegrityError, DataError):
+          return False
+
 def buscar_servico(id_servico):
      with engine.connect() as connection:
           result = connection.execute(text("""
