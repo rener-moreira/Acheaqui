@@ -102,3 +102,12 @@ def ler_tipos():
      with engine.connect() as connection:
           result = connection.execute(text("SELECT id_tipo, nome FROM tipo_servico ORDER BY nome"))
           return result.fetchall()
+
+def deletar_servico(id_servico):
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(text("DELETE FROM servico_publico WHERE id_servico=:id"), {"id": id_servico})
+            return result.rowcount > 0
+    except (IntegrityError, DataError):
+        return False
+          

@@ -1,7 +1,7 @@
 import tkinter as tk 
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico
 from sqlalchemy.exc import DataError
 
 #Icones - Adiciona icones para a tela de login 
@@ -177,6 +177,39 @@ def tela_servicos(janela):
             atualizar_tabela()
         else:
             messagebox.showerror("Erro", "Não foi possível cadastrar. Verifique se o serviço já existe e se os valores são válidos.", parent=nova)
+    def ler_campos():
+            nome = entrada_nome.get().strip()
+            tipo = combo_tipo.get()
+            orgao = entrada_orgao.get().strip()
+            endereco = entrada_endereco.get().strip()
+            latitude = entrada_latitude.get().strip().replace(",", ".")
+            longitude = entrada_longitude.get().strip().replace(",", ".")
+            horario = entrada_horario.get().strip()
+            telefone = entrada_horario.get().strip()
+
+            if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
+                messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
+                return None
+            return nome, tipos[tipo], orgao, endereco, latitude, longitude, horario, telefone
+
+    def excluir():
+        id_servico = entrada_id.get().strip()
+        if not id_servico.isdigit():
+            messagebox.showwarning("Atenção", "Informe o ID do serviço (ou clique em uma linha da tabela).", parent=nova)
+            return
+        if not messagebox.askyesno("Confirmar", f"Excluir serviço {id_servico}?", parent=nova):
+            return
+        if deletar_servico(int(id_servico)):
+            messagebox.showinfo("Sucesso", "Serviço excluído.", parent=nova)
+            limpar()
+            atualizar_tabela()
+        else:
+            messagebox.showerror("Erro", "Não foi possível excluir. o ID pode não existir", parent=nova)
+
+    def limpar():
+        for campo in (entrada_id, entrada_nome, entrada_orgao, entrada_endereco, entrada_latitude, entrada_longitude, entrada_horario, entrada_telefone):
+            campo.delete(0, tk.END)
+        combo_tipo.set("")
 
     botoes = tk.Frame(nova)
     botoes.grid(row=5, column=0, columnspan=4, sticky="ew", pady=8)
@@ -184,11 +217,10 @@ def tela_servicos(janela):
     
     tk.Button(botoes, text="INSERIR", font=fonte, command=inserir).grid(row=0, column=0)
     tk.Button(botoes, text="EDITAR", font=fonte, state="disabled").grid(row=0, column=1)
-    tk.Button(botoes, text="EXCLUIR", font=fonte, state="disabled").grid(row=0, column=2)
-    tk.Button(botoes, text="LIMPAR", font=fonte, state="disabled").grid(row=0, column=3)
+    tk.Button(botoes, text="EXCLUIR", font=fonte, command=excluir).grid(row=0, column=2)
+    tk.Button(botoes, text="LIMPAR", font=fonte, command=limpar).grid(row=0, column=3)
     
     atualizar_tabela()
-
 
 #TELA PRINCIPAL
 
