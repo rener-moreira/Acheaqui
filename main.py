@@ -1,7 +1,7 @@
 import tkinter as tk 
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico
 from sqlalchemy.exc import DataError
 
 #Icones - Adiciona icones para a tela de login 
@@ -185,7 +185,7 @@ def tela_servicos(janela):
             latitude = entrada_latitude.get().strip().replace(",", ".")
             longitude = entrada_longitude.get().strip().replace(",", ".")
             horario = entrada_horario.get().strip()
-            telefone = entrada_horario.get().strip()
+            telefone = entrada_telefone.get().strip()
 
             if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
                 messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
@@ -210,6 +210,26 @@ def tela_servicos(janela):
         for campo in (entrada_id, entrada_nome, entrada_orgao, entrada_endereco, entrada_latitude, entrada_longitude, entrada_horario, entrada_telefone):
             campo.delete(0, tk.END)
         combo_tipo.set("")
+
+    def selecionar(event):
+        item = tabela.selection()
+        if not item:
+            return
+        dados = buscar_servico(tabela.item(item[0])["values"][0])
+        if dados is None:
+            return
+        limpar()
+        entrada_id.insert(0, dados.id_servico)
+        entrada_nome.insert(0, dados.nome)
+        entrada_orgao.insert(0, dados.orgao_responsavel)
+        entrada_endereco.insert(0, dados.endereco)
+        entrada_latitude.insert(0, str(dados.latitude))
+        entrada_longitude.insert(0, str(dados.longitude))
+        entrada_horario.insert(0, dados.horario_funcionamento or "")
+        entrada_telefone.insert(0, dados.telefone)
+        combo_tipo.set(dados.tipo)
+
+    tabela.bind("<<TreeviewSelect>>", selecionar)
 
     botoes = tk.Frame(nova)
     botoes.grid(row=5, column=0, columnspan=4, sticky="ew", pady=8)

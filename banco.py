@@ -110,4 +110,13 @@ def deletar_servico(id_servico):
             return result.rowcount > 0
     except (IntegrityError, DataError):
         return False
-          
+
+def buscar_servico(id_servico):
+     with engine.connect() as connection:
+          result = connection.execute(text("""
+            SELECT s.id_servico, s.nome, t.nome AS tipo, s.orgao_responsavel, s.endereco,
+                   s.latitude, s.longitude, s.horario_funcionamento, s.telefone
+            FROM servico_publico s JOIN tipo_servico t ON s.id_tipo = t.id_tipo
+            WHERE s.id_servico = :id  
+          """), {"id": id_servico})
+          return result.fetchone()
