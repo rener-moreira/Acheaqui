@@ -171,7 +171,13 @@ def tela_servicos(janela):
         if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
             messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
             return
-    
+
+        if inserir_servico(nome, tipos[tipo], orgao, endereco, latitude, longitude, horario, telefone):
+            messagebox.showinfo("Sucesso", "Serviço cadastrado.", parent=nova)
+            atualizar_tabela()
+        else:
+            messagebox.showerror("Erro", "Não foi possível cadastrar. Verifique se o serviço já existe e se os valores são válidos.", parent=nova)
+
     botoes = tk.Frame(nova)
     botoes.grid(row=5, column=0, columnspan=4, sticky="ew", pady=8)
     botoes.columnconfigure((0, 1, 2, 3), weight=1)
