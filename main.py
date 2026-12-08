@@ -247,7 +247,7 @@ def tela_user(janela):
         if not item:
             return
         codigo = tabela.item(item[0])["values"][0]
-        dados = buscar_usuario(codigo)
+        dados = buscar_usuario("id", int(codigo))
         if dados is None:
             return
         limpar_tela()
