@@ -1,8 +1,6 @@
 import psycopg2
 import os
-from dotenv import load_dotenv
-import tkinter as tk
-from tkinter import messagebox 
+from dotenv import load_dotenv 
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError, DataError
 
@@ -34,39 +32,50 @@ def inserte(nome, email, senha, cidade, data_nasc , estado): #Função de cadast
                  "INSERT INTO usuario (nome, email, senha_hash, cidade, data_nascimento, estado) VALUES (:nome, :email, :senha_hash, :cidade, :data_nascimento, :estado)"
                  ),
                  {
-                      "nome":nome,
-                      "email": email,
-                      "senha_hash": senha,
-                      "cidade": cidade,
-                      "data_nascimento": data_nasc,
-                      "estado": estado,
-                      },
-            )
+                      "nome":nome,"email": email,"senha_hash":senha, "cidade":cidade,"data_nascimento":data_nasc,"estado":estado
+                      }
+                      )
             return True
-    except (IntegrityError, DataError):
-        return False
-    
-def atualizar(id_user, nome, email, senha, cidade, data_nasc , estado): #Função para ATUALIZAR informações do Usuario
-    try:
-        with engine.begin() as conn:
-            result = conn.execute(
-                text(
-                    "UPDATE usuario SET nome=:nome, email=:email, senha_hash=:senha, cidade=:cidade, data_nascimento=:data_nasc, estado=:estado WHERE id_user=:id"
-                ),
-                {
-                    "nome": nome,
-                    "email": email,
-                    "senha": senha,
-                    "cidade": cidade,
-                    "data_nascimento": data_nasc,
-                    "estado": estado,
-                    "id": int(id_user),
-                },
-            )
-            return result.rowcount > 0
-    except (IntegrityError, DataError, ValueError):
-        return False
 
+    except (IntegrityError, DataError):
+            return False
+
+
+
+def atualizar(id_user,nome, email, senha, cidade, data_nasc , estado): #Função para ATUALIZAR informações do Usuario
+
+     try:
+        with engine.begin() as conn:
+                    if not senha:
+                        result = conn.execute(text(
+                        "UPDATE usuario SET nome=:nome, email=:email, cidade=:cidade, data_nascimento=:data_nasc, estado=:estado WHERE id_user=:id"
+                        ),{
+                            "nome":nome,"email": email, "cidade":cidade,"data_nasc":data_nasc,"estado":estado, "id":id_user
+                        })
+
+                    else:
+                        result = conn.execute(text(
+                        "UPDATE usuario SET nome=:nome, email=:email, senha_hash=:senha, cidade=:cidade, data_nascimento=:data_nasc, estado=:estado WHERE id_user=:id"
+                        ),{
+                        "nome":nome,"email": email,"senha":senha or None, "cidade":cidade,"data_nasc":data_nasc,"estado":estado, "id":id_user
+                        })
+                    return result.rowcount > 0
+     except (IntegrityError, DataError):
+         return False
+
+def buscar_usuario(tipo, valor):
+
+    try:
+        with engine.connect() as conn:
+            if tipo == "id":
+                return conn.execute(text("SELECT id_user, nome, email, cidade, data_nascimento, estado FROM usuario WHERE id_user=:valor"
+            ), {"valor": valor}).fetchone()  
+
+            return conn.execute(text("SELECT id_user, nome, email, cidade, data_nascimento, estado FROM usuario WHERE LOWER(email)=LOWER(:valor)"
+            ), {"valor": valor}).fetchone()
+    except DataError:
+        return None
+        
 def deletar(id_user):
      try:
          with engine.begin() as conn:
@@ -94,28 +103,24 @@ def inserir_servico(nome, id_tipo, orgao, endereco, latitude, longitude, horario
         lat_val = float(latitude)
         lon_val = float(longitude)
         with engine.begin() as conn:
-            conn.execute(
-                text(
-                    """
-                    INSERT INTO servico_publico
-                        (nome, id_tipo, orgao_responsavel, endereco, latitude, longitude, horario_funcionamento, telefone)
-                    VALUES
-                        (:nome, :id_tipo, :orgao, :endereco, :latitude, :longitude, :horario, :telefone)
-                    """
-                ),
-                {
-                    "nome": nome,
-                    "id_tipo": int(id_tipo),
-                    "orgao": orgao,
-                    "endereco": endereco,
-                    "latitude": lat_val,
-                    "longitude": lon_val,
-                    "horario": horario or None,
-                    "telefone": telefone,
-                },
-            )
-            return True
-    except (IntegrityError, DataError, ValueError):
+            conn.execute(text("""
+            INSERT INTO servico_publico
+                (nome, id_tipo, orgao_responsavel, endereco, latitude, longitude, horario_funcionamento, telefone)
+            VALUES
+                (:nome, :id_tipo, :orgao, :endereco, :latitude, :longitude, :horario, :telefone)
+        """),
+        {
+            "nome": nome,
+            "id_tipo": id_tipo,
+            "orgao": orgao,
+            "endereco": endereco,
+            "latitude": latitude,
+            "longitude": longitude,
+            "horario": horario or None,
+            "telefone": telefone
+        })
+        return True
+    except (IntegrityError, DataError):
         return False
 
 def ler_tipos():
@@ -184,7 +189,7 @@ def filtrar_servicos(
     longitude=None,
     horario=None,
     telefone=None,
-):
+    ):
     condicoes = []
     parametros = {}
 
@@ -238,3 +243,88 @@ def filtrar_servicos(
     with engine.connect() as connection:
         result = connection.execute(text(sql), parametros)
         return result.fetchall()
+
+def ler_avaliacoes():
+    with engine.connect() as connection:
+        result = connection.execute(
+            text(
+                """
+                SELECT a.id_avaliacao, u.nome AS usuario, s.nome AS servico,
+                       a.nota, a.comentario, a.data_avaliacao
+                FROM avaliacao a
+                JOIN usuario u ON a.id_user = u.id_user
+                JOIN servico_publico s ON a.id_servico = s.id_servico
+                ORDER BY a.id_avaliacao
+                """
+            )
+        )
+        return result.fetchall()
+
+def buscar_avaliacao(id_avaliacao):
+    with engine.connect() as connection:
+        result = connection.execute(
+            text(
+                """
+                SELECT a.id_avaliacao, a.id_user, a.id_servico, a.nota, a.comentario, a.data_avaliacao
+                FROM avaliacao a
+                WHERE a.id_avaliacao = :id
+                """
+            ),
+            {"id": int(id_avaliacao)},
+        )
+        return result.fetchone()
+
+def inserir_avaliacao(id_user, id_servico, nota, comentario=None):
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO avaliacao (id_user, id_servico, nota, comentario)
+                    VALUES (:id_user, :id_servico, :nota, :comentario)
+                    """
+                ),
+                {
+                    "id_user": int(id_user),
+                    "id_servico": int(id_servico),
+                    "nota": int(nota),
+                    "comentario": comentario or None,
+                },
+            )
+            return True
+    except (IntegrityError, DataError, ValueError):
+        return False
+
+def atualizar_avaliacao(id_avaliacao, id_user, id_servico, nota, comentario=None):
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(
+                text(
+                    """
+                    UPDATE avaliacao
+                    SET id_user=:id_user, id_servico=:id_servico, nota=:nota, comentario=:comentario
+                    WHERE id_avaliacao=:id
+                    """
+                ),
+                {
+                    "id": int(id_avaliacao),
+                    "id_user": int(id_user),
+                    "id_servico": int(id_servico),
+                    "nota": int(nota),
+                    "comentario": comentario or None,
+                },
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
+
+def deletar_avaliacao(id_avaliacao):
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(
+                text("DELETE FROM avaliacao WHERE id_avaliacao=:id"),
+                {"id": int(id_avaliacao)},
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
