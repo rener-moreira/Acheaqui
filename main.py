@@ -2,7 +2,7 @@ import tkinter as tk
 import re
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos, buscar_usuario
 
 #Icones - Adiciona icones para a tela de login 
 
@@ -17,7 +17,7 @@ icone_den = criar_icone("triangle-alert", "#FB923C", 36)
 def tela_user(janela):
     nova = tk.Toplevel(janela) # TopLevel -> Cria nova janela
     nova.title("Usuarios")
-    nova.geometry("600x450")
+    nova.geometry("800x450")
     nova.columnconfigure((0, 1, 2, 3), weight=1)
     
 
@@ -46,7 +46,7 @@ def tela_user(janela):
 
 
     id_user.grid(row=0, column=0, columnspan=3)
-    entrada_id.grid(row=0, column=1, columnspan=4)
+    entrada_id.grid(row=0, column=2)
 
     nome.grid(row=1, column=0)
     entrada_nome.grid(row=1, column=1)
@@ -66,13 +66,7 @@ def tela_user(janela):
     estado.grid(row=3, column=2)
     entrada_estado.grid(row=3, column=3)
 
-    id = entrada_id.get()
-    nome = entrada_nome.get().strip()
-    email = entrada_email.get().strip()
-    senha = entrada_senha.get()
-    cidade = entrada_cidade.get().strip()
-    data = entrada_data.get().strip()
-    estado = entrada_estado.get().strip().upper() 
+ 
 
     #Funções de auxilio
 
@@ -90,6 +84,7 @@ def tela_user(janela):
 
         if len(estado) != 2:
             messagebox.showwarning("Atenção", "Use APENAS a sigla do estado. Ex: CE!", parent=nova)
+            return
 
         if len(senha) < 8:
             messagebox.showwarning("Atenção", "A senha deve ter no mínimo 8 caracteres.", parent=nova)
@@ -114,11 +109,26 @@ def tela_user(janela):
         cidade = entrada_cidade.get()
         data = entrada_data.get().strip()
         estado = entrada_estado.get().strip().upper()
+
+        if not all([identificação,nome, email, cidade, data, estado]):
+            messagebox.showwarning("Atenção", "Preencha todos os campos!", parent=nova) 
+            return
+
         if not identificação:
-            
-        atualizar(nome, email, senha, cidade, data, estado)
-        atualizar_tabela()
-        messagebox.showinfo("Sucesso", "Usuario atualizado com sucesso!!", parent=nova)
+            messagebox.showerror("Sem ID", "Digite o ID para editar", parent=nova)
+            return 
+
+        if len(estado) != 2:
+            messagebox.showwarning("Atenção", "Use APENAS a sigla do estado. Ex: CE!", parent=nova)
+            return        
+        
+        ok = atualizar(identificação,nome, email, senha, cidade, data, estado)
+
+        if ok:
+            atualizar_tabela()
+            messagebox.showinfo("Sucesso", "Usuario atualizado com sucesso!!", parent=nova)
+        else: 
+            messagebox.showerror("ATENÇÃO", "Usuário não pode ser atualizado", parent=nova)
 
     def acao_excluir():
         if not entrada_id.get():
@@ -127,10 +137,16 @@ def tela_user(janela):
 
         confirmar = messagebox.askyesno("Confirmar Exclusão", "Tem certeza que deseja excluir este usuário?", parent=nova)
 
-        if confirmar:
-            deletar(entrada_id.get())
-            atualizar_tabela()
-            messagebox.showinfo("Sucesso", "Usuário excluído!", parent=nova)
+        if not confirmar:
+            return
+
+        ok = deletar(entrada_id.get())
+
+        if ok:
+                atualizar_tabela()
+                messagebox.showinfo("Sucesso", "Usuário excluído!", parent=nova)
+        else:
+                messagebox.showerror(..., "Não foi possível excluir. O usuário pode ter avaliações ou denúncias ou o ID não existe.", parent=nova)
 
 
 
@@ -140,12 +156,14 @@ def tela_user(janela):
     inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:acao_inserir())
     editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:acao_editar())
     excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:acao_excluir())
+    buscar = tk.Button(nova, text="BUSCAR", font=("Arial", 12, "bold"), command=lambda:executar_buscar())
     limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"), command=lambda:limpar_tela())
 
-    inserir.grid(row=4, column=0)
-    editar.grid(row=4, column=1)
-    excluir.grid(row=4, column=2)
-    limpar.grid(row=4, column=3)
+    inserir.grid(row=5, column=0)
+    editar.grid(row=5, column=1)
+    excluir.grid(row=5, column=2)
+    buscar.grid(row=5, column=3)
+    limpar.grid(row=5, column=4)
 
     def atualizar_tabela():
         tabela.delete(*tabela.get_children())
@@ -162,7 +180,7 @@ def tela_user(janela):
      entrada_estado.delete(0, tk.END)
 
 
-     messagebox.showinfo("Sucesso", "Todos os campos do formulário foram limpos com sucesso.", parent=nova)
+    #  messagebox.showinfo("Sucesso", "Todos os campos do formulário foram limpos com sucesso.", parent=nova)
     
 
     #Tabela do banco - Função (Buscar)
@@ -170,12 +188,77 @@ def tela_user(janela):
     colunas = ("id","nome", "email", "cidade", "ativo") # Colunas da Tabela do BD
 
     tabela = ttk.Treeview(nova, columns=colunas, show="headings") # Treeview -> Tabela do modulo ttk 
+
     for coluna in colunas:
         tabela.heading(coluna, text=coluna.capitalize())
     tabela.column("id", width=40, anchor="center")
     tabela.column("cidade", width=60, anchor="center")
     tabela.column("ativo", width=60, anchor="center")
-    tabela.grid(row= 5, column= 0, columnspan= 4, sticky="nsew")
+    tabela.grid(row=6, column= 0, columnspan= 5, sticky="nsew")
+
+    busca = tk.Label(nova, text="Buscar:", font=("Arial", 12, "bold"))
+    entrada_busca = tk.Entry(nova, width=25)
+
+    busca.grid(row=4, column=0)
+    entrada_busca.grid(row=4, column=1)
+
+    def executar_buscar(event=None):
+
+        termo = entrada_busca.get().strip()
+
+        if not termo:
+            atualizar_tabela()
+            return
+        if termo.isdigit():
+            tipo, valor = "id", int(termo)
+        elif "@" in termo:
+            tipo, valor = "email", termo
+        else:
+            messagebox.showwarning("Atenção", "Digite um ID ou email validos", parent=nova)
+
+        try: 
+            usuario = buscar_usuario(tipo, valor)
+        except Exception as e:
+            messagebox.showerror("Erro", f"Falha na busca: {e}", parent=nova)
+            return
+
+        if usuario is None:
+            messagebox.showinfo("Busca", "Nenhum usuário encontrado", parent=nova)
+            return
+
+        for item in tabela.get_children():
+            tabela.delete(item)
+        tabela.insert("", "end", values=tuple(usuario))
+
+        def ao_digitar(event=None):
+            if not entrada_busca.get().strip():
+                atualizar_tabela()
+
+        entrada_busca.bind("<KeyRelease>", ao_digitar)
+
+    
+
+        
+
+
+    def selecionar(event): #Seleciona e preenche os campos do formulario ao clicar na linha da tabela
+        item = tabela.selection()
+        if not item:
+            return
+        codigo = tabela.item(item[0])["values"][0]
+        dados = buscar_usuario(codigo)
+        if dados is None:
+            return
+        limpar_tela()
+        entrada_id.insert(0, str(dados.id_user))
+        entrada_nome.insert(0, dados.nome)
+        entrada_email.insert(0, dados.email)
+        entrada_cidade.insert(0, dados.cidade)
+        entrada_data.insert(0, str(dados.data_nascimento))
+        entrada_estado.insert(0, dados.estado)
+
+    tabela.bind("<<TreeviewSelect>>", selecionar)
+
 
     atualizar_tabela()
 
