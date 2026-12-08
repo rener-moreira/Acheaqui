@@ -224,14 +224,18 @@ def tela_servicos(janela):
         if len(telefone) > 20 or not re.fullmatch(r"[0-9()\-\s+]+", telefone):
             messagebox.showwarning(
                 "Atenção",
-                "Telefone inválido. Use formato como (88) 3412-1001 ou apenas números (até 20 caracteres).",
+                "Telefone inválido. Use formato como (88) 93412-1001 ou apenas números (até 20 caracteres).",
                 parent=nova,
             )
             return False
-
+        
         apenas_digitos = re.sub(r"\D", "", telefone)
-        if len(apenas_digitos) < 8:
-            messagebox.showwarning("Atenção", "Informe um telefone com pelo menos 8 dígitos.", parent=nova)
+        if not (8 <= len(apenas_digitos) <= 11):
+            messagebox.showwarning(
+                "Atenção",
+                "Informe um telefone válido com 8 a 11 dígitos.",
+                parent=nova,
+            )
             return False
 
         return True
@@ -339,6 +343,162 @@ def tela_servicos(janela):
     
     atualizar_tabela()
 
+def tela_avaliacoes(janela):
+    nova = tk.Toplevel(janela)
+    nova.title("Avaliações de Acessibilidade")
+    nova.geometry("820x450")
+    nova.columnconfigure((1, 3), weight=1)
+    nova.rowconfigure(5, weight=1)
+
+    fonte = ("Arial", 12, "bold")
+
+    usuarios_map = {f"{u.id_user} - {u.nome}": u.id_user for u in ler_user()}
+    servicos_map = {f"{s[0]} - {s[1]}": s[0] for s in ler_servicos()}
+    notas_opcoes = ["1", "2", "3", "4", "5"]
+
+    tk.Label(nova, text="ID:", font=fonte).grid(row=0, column=0, sticky="e", padx=5, pady=3)
+    entrada_id = tk.Entry(nova, width=25)
+    entrada_id.grid(row=0, column=1, sticky="ew", padx=5, pady=3)
+
+    tk.Label(nova, text="Usuário:", font=fonte).grid(row=1, column=0, sticky="e", padx=5, pady=3)
+    combo_usuario = ttk.Combobox(nova, values=list(usuarios_map.keys()), state="readonly")
+    combo_usuario.grid(row=1, column=1, sticky="ew", padx=5, pady=3)
+
+    tk.Label(nova, text="Serviço:", font=fonte).grid(row=1, column=2, sticky="e", padx=5, pady=3)
+    combo_servico = ttk.Combobox(nova, values=list(servicos_map.keys()), state="readonly")
+    combo_servico.grid(row=1, column=3, sticky="ew", padx=5, pady=3)
+
+    tk.Label(nova, text="Nota:", font=fonte).grid(row=2, column=0, sticky="e", padx=5, pady=3)
+    combo_nota = ttk.Combobox(nova, values=notas_opcoes, state="readonly")
+    combo_nota.grid(row=2, column=1, sticky="ew", padx=5, pady=3)
+
+    tk.Label(nova, text="Comentário:", font=fonte).grid(row=2, column=2, sticky="e", padx=5, pady=3)
+    entrada_comentario = tk.Entry(nova, width=25)
+    entrada_comentario.grid(row=2, column=3, sticky="ew", padx=5, pady=3)
+
+    colunas = ("id", "usuario", "servico", "nota", "comentario", "data")
+    tabela = ttk.Treeview(nova, columns=colunas, show="headings")
+    for coluna in colunas:
+        tabela.heading(coluna, text=coluna.capitalize())
+        tabela.column(coluna, width=120)
+    tabela.column("id", width=45, anchor="center")
+    tabela.column("nota", width=65, anchor="center")
+    tabela.column("data", width=100, anchor="center")
+    tabela.grid(row=5, column=0, columnspan=4, sticky="nsew")
+
+    def atualizar_tabela():
+        tabela.delete(*tabela.get_children())
+        for row in ler_avaliacoes():
+            tabela.insert("", "end", values=tuple(row))
+
+    def limpar_campos():
+        entrada_id.delete(0, tk.END)
+        entrada_comentario.delete(0, tk.END)
+        combo_usuario.set("")
+        combo_servico.set("")
+        combo_nota.set("")
+
+    def limpar():
+        limpar_campos()
+        atualizar_tabela()
+
+    def ler_campos_avaliacao():
+        user_rotulo = combo_usuario.get()
+        serv_rotulo = combo_servico.get()
+        nota_txt = combo_nota.get()
+        comentario = entrada_comentario.get().strip()
+
+        if not all([user_rotulo, serv_rotulo, nota_txt]):
+            messagebox.showwarning("Atenção", "Selecione Usuário, Serviço e Nota.", parent=nova)
+            return None
+
+        return (
+            usuarios_map[user_rotulo],
+            servicos_map[serv_rotulo],
+            int(nota_txt),
+            comentario or None,
+        )
+
+    def inserir():
+        dados = ler_campos_avaliacao()
+        if dados is None:
+            return
+        if inserir_avaliacao(*dados):
+            messagebox.showinfo("Sucesso", "Avaliação registrada.", parent=nova)
+            limpar()
+        else:
+            messagebox.showerror(
+                "Erro",
+                "Não foi possível registrar. Verifique se este usuário já avaliou este serviço.",
+                parent=nova,
+            )
+
+    def editar():
+        id_aval = entrada_id.get().strip()
+        if not id_aval.isdigit():
+            messagebox.showwarning("Atenção", "Selecione uma avaliação na tabela ou informe o ID.", parent=nova)
+            return
+        dados = ler_campos_avaliacao()
+        if dados is None:
+            return
+        if atualizar_avaliacao(int(id_aval), *dados):
+            messagebox.showinfo("Sucesso", "Avaliação atualizada.", parent=nova)
+            atualizar_tabela()
+        else:
+            messagebox.showerror(
+                "Erro",
+                "Não foi possível atualizar. Verifique se não há avaliação duplicada para o mesmo usuário e serviço.",
+                parent=nova,
+            )
+
+    def excluir():
+        id_aval = entrada_id.get().strip()
+        if not id_aval.isdigit():
+            messagebox.showwarning("Atenção", "Selecione uma avaliação na tabela ou informe o ID.", parent=nova)
+            return
+        if not messagebox.askyesno("Confirmar", f"Excluir avaliação {id_aval}?", parent=nova):
+            return
+        if deletar_avaliacao(int(id_aval)):
+            messagebox.showinfo("Sucesso", "Avaliação excluída.", parent=nova)
+            limpar()
+        else:
+            messagebox.showerror("Erro", "Não foi possível excluir.", parent=nova)
+
+    def selecionar(event):
+        item = tabela.selection()
+        if not item:
+            return
+        dados = buscar_avaliacao(tabela.item(item[0])["values"][0])
+        if dados is None:
+            return
+        limpar_campos()
+        entrada_id.insert(0, dados.id_avaliacao)
+        entrada_comentario.insert(0, dados.comentario or "")
+        combo_nota.set(str(dados.nota))
+
+        for rotulo, uid in usuarios_map.items():
+            if uid == dados.id_user:
+                combo_usuario.set(rotulo)
+                break
+
+        for rotulo, sid in servicos_map.items():
+            if sid == dados.id_servico:
+                combo_servico.set(rotulo)
+                break
+
+    tabela.bind("<<TreeviewSelect>>", selecionar)
+
+    botoes = tk.Frame(nova)
+    botoes.grid(row=4, column=0, columnspan=4, sticky="ew", pady=8)
+    botoes.columnconfigure((0, 1, 2, 3), weight=1)
+
+    tk.Button(botoes, text="INSERIR", font=fonte, command=inserir).grid(row=0, column=0)
+    tk.Button(botoes, text="EDITAR", font=fonte, command=editar).grid(row=0, column=1)
+    tk.Button(botoes, text="EXCLUIR", font=fonte, command=excluir).grid(row=0, column=2)
+    tk.Button(botoes, text="LIMPAR", font=fonte, command=limpar).grid(row=0, column=3)
+
+    atualizar_tabela()
+
 #TELA PRINCIPAL
 
 janela = tk.Tk()
@@ -395,10 +555,11 @@ bt_aval = tk.Button(
     activebackground="#3a1d5c",
     activeforeground="#9ca3af",
     relief="flat",
-    bd=0
+    bd=0,
+    command=lambda: tela_avaliacoes(janela),
 )
 
-bt_aval.grid(row=2, column=0, sticky="nsew", padx=10, pady=10)
+bt_aval.grid(row=2, column=0,columnspan=2, sticky="nsew", padx=10, pady=10)
 
 
 #Botão Serviços 
@@ -419,54 +580,4 @@ bt_serv = tk.Button(
 )
 bt_serv.grid(row=1, column=1, sticky="nsew", padx=10, pady=10)
 
-#Botão Denúncias
-
-bt_den = tk.Button(
-    janela,
-    text="DENÚNCIAS\nConsultar Denúncias",
-    font=("Arial", 18, "bold"),
-    image=icone_den.image,
-    compound="top",
-    fg="#9ca3af",
-    bg="#1f1305",
-    activebackground="#5a3410",
-    activeforeground="#9ca3af",
-    relief="flat",
-    bd=0
-)
-
-bt_den.grid(row=2, column=1, sticky="nsew", padx=10, pady=10)
-
-
 janela.mainloop()
-
-def tela_avaliacoes(janela):
-    nova = tk.Toplevel(janela)
-    nova.title("Avaliações de Acessibilidade")
-    nova.geometry("820x460")
-    nova.columnconfigure((1, 3), weight=1)
-    nova.rowconfigure(5, weight=1)
-
-    fonte = ("Arial", 12, "bold")
-
-    def criar_campo(texto, linha, coluna):
-        tk.Label(nova, text=texto, font=fonte).grid(row=linha, column=coluna, sticky="e", padx=5, pady=3)
-        entrada = tk.Entry(nova, width=25)
-        entrada.grid(row=linha, column=coluna + 1, sticky="ew", padx=5, pady=3)
-        return entrada
-
-    entrada_id = criar_campo("ID:", 0, 0)
-    entrada_id_user = criar_campo("ID Usuário:", 1, 0)
-    entrada_id_servico = criar_campo("ID Serviço:", 1, 2)
-    entrada_nota = criar_campo("Nota (1 a 5):", 2, 0)
-    entrada_comentario = criar_campo("Comentário:", 2, 2)
-
-    colunas = ("id", "usuario", "servico", "nota", "comentario", "data")
-    tabela = ttk.Treeview(nova, columns=colunas, show="headings")
-    for coluna in colunas:
-        tabela.heading(coluna, text=coluna.capitalize())
-        tabela.column(coluna, width=120)
-    tabela.column("id", width=45, anchor="center")
-    tabela.column("nota", width=65, anchor="center")
-    tabela.column("data", width=100, anchor="center")
-    tabela.grid(row=5, column=0, columnspan=4, sticky="nsew")
