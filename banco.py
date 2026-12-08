@@ -28,41 +28,55 @@ def ler_user(): # Função mostrar todos os usuários do banco, ordena por id
 
 
 def inserte(nome, email, senha, cidade, data_nasc , estado): #Função de cadastro de usuario no BD
-
     try:
         with engine.begin() as conn:
             conn.execute(text(
-                 "INSERT INTO usuario (nome, email, senha_hash, cidade, data_nascimento, estado) VALUES (:nome, :email, :senha_hash, :cidade,:data_nascimento, :estado)"
+                 "INSERT INTO usuario (nome, email, senha_hash, cidade, data_nascimento, estado) VALUES (:nome, :email, :senha_hash, :cidade, :data_nascimento, :estado)"
                  ),
                  {
-                      "nome":nome,"email": email,"senha_hash":senha, "cidade":cidade,"data_nascimento":data_nasc,"estado":estado
-                      }
-                      )
+                      "nome":nome,
+                      "email": email,
+                      "senha_hash": senha,
+                      "cidade": cidade,
+                      "data_nascimento": data_nasc,
+                      "estado": estado,
+                      },
+            )
             return True
-
-    except IntegrityError or DataError:
-            return False
-
-
-
-def atualizar(id_user,nome, email, senha, cidade, data_nasc , estado): #Função para ATUALIZAR informações do Usuario
-     with engine.begin() as conn:
-                 conn.execute(text(
-                      "UPDATE usuario SET nome=:nome, email=:email, senha_hash=:senha, cidade=:cidade, data_nascimento=:data_nasc, estado=:estado WHERE id_user=:id"
-                 ),
-                 {
-                     "nome":nome,"email": email,"senha":senha, "cidade":cidade,"data_nasc":data_nasc,"estado":estado, "id":id_user
-                 })
-
-
+    except (IntegrityError, DataError):
+        return False
+    
+def atualizar(id_user, nome, email, senha, cidade, data_nasc , estado): #Função para ATUALIZAR informações do Usuario
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(
+                text(
+                    "UPDATE usuario SET nome=:nome, email=:email, senha_hash=:senha, cidade=:cidade, data_nascimento=:data_nasc, estado=:estado WHERE id_user=:id"
+                ),
+                {
+                    "nome": nome,
+                    "email": email,
+                    "senha": senha,
+                    "cidade": cidade,
+                    "data_nascimento": data_nasc,
+                    "estado": estado,
+                    "id": int(id_user),
+                },
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
 
 def deletar(id_user):
-     with engine.begin() as conn:
-          conn.execute(text(
-               "DELETE FROM usuario WHERE id_user=:id"
-          ),
-          {"id":id_user}
-          )
+     try:
+         with engine.begin() as conn:
+             result = conn.execute(
+                 text("DELETE FROM usuario WHERE id_user=:id"),
+                 {"id": int(id_user)},
+             )
+             return result.rowcount > 0
+     except (IntegrityError, DataError, ValueError):
+         return False
 
 
 def ler_servicos(): # Lista os serviços com o nome do tipo, ordena por id
@@ -77,28 +91,150 @@ def ler_servicos(): # Lista os serviços com o nome do tipo, ordena por id
 
 def inserir_servico(nome, id_tipo, orgao, endereco, latitude, longitude, horario, telefone):
     try:
+        lat_val = float(latitude)
+        lon_val = float(longitude)
         with engine.begin() as conn:
-            conn.execute(text("""
-            INSERT INTO servico_publico
-                (nome, id_tipo, orgao_responsavel, endereco, latitude, longitude, horario_funcionamento, telefone)
-            VALUES
-                (:nome, :id_tipo, :orgao, :endereco, :latitude, :longitude, :horario, :telefone)
-        """),
-        {
-            "nome": nome,
-            "id_tipo": id_tipo,
-            "orgao": orgao,
-            "endereco": endereco,
-            "latitude": latitude,
-            "longitude": longitude,
-            "horario": horario or None,
-            "telefone": telefone
-        })
-        return True
-    except (IntegrityError, DataError):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO servico_publico
+                        (nome, id_tipo, orgao_responsavel, endereco, latitude, longitude, horario_funcionamento, telefone)
+                    VALUES
+                        (:nome, :id_tipo, :orgao, :endereco, :latitude, :longitude, :horario, :telefone)
+                    """
+                ),
+                {
+                    "nome": nome,
+                    "id_tipo": int(id_tipo),
+                    "orgao": orgao,
+                    "endereco": endereco,
+                    "latitude": lat_val,
+                    "longitude": lon_val,
+                    "horario": horario or None,
+                    "telefone": telefone,
+                },
+            )
+            return True
+    except (IntegrityError, DataError, ValueError):
         return False
 
 def ler_tipos():
      with engine.connect() as connection:
           result = connection.execute(text("SELECT id_tipo, nome FROM tipo_servico ORDER BY nome"))
           return result.fetchall()
+
+def deletar_servico(id_servico):
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(
+                text("DELETE FROM servico_publico WHERE id_servico=:id"),
+                {"id": int(id_servico)},
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
+
+def atualizar_servico(id_servico, nome, id_tipo, orgao, endereco, latitude, longitude, horario, telefone):
+    try:
+        lat_val = float(latitude)
+        lon_val = float(longitude)
+        with engine.begin() as conn:
+            result = conn.execute(
+                text(
+                    """
+                    UPDATE servico_publico
+                    SET nome=:nome, id_tipo=:id_tipo, orgao_responsavel=:orgao, endereco=:endereco,
+                        latitude=:latitude, longitude=:longitude, horario_funcionamento=:horario, telefone=:telefone
+                    WHERE id_servico=:id
+                    """
+                ),
+                {
+                    "id": int(id_servico),
+                    "nome": nome,
+                    "id_tipo": int(id_tipo),
+                    "orgao": orgao,
+                    "endereco": endereco,
+                    "latitude": lat_val,
+                    "longitude": lon_val,
+                    "horario": horario or None,
+                    "telefone": telefone,
+                },
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
+
+def buscar_servico(id_servico):
+     with engine.connect() as connection:
+          result = connection.execute(text("""
+            SELECT s.id_servico, s.nome, t.nome AS tipo, s.orgao_responsavel, s.endereco,
+                   s.latitude, s.longitude, s.horario_funcionamento, s.telefone
+            FROM servico_publico s JOIN tipo_servico t ON s.id_tipo = t.id_tipo
+            WHERE s.id_servico = :id  
+          """), {"id": id_servico})
+          return result.fetchone()
+
+def filtrar_servicos(
+    id_servico=None,
+    nome=None,
+    id_tipo=None,
+    orgao=None,
+    endereco=None,
+    latitude=None,
+    longitude=None,
+    horario=None,
+    telefone=None,
+):
+    condicoes = []
+    parametros = {}
+
+    if id_servico is not None:
+        condicoes.append("s.id_servico = :id_servico")
+        parametros["id_servico"] = int(id_servico)
+
+    if nome:
+        condicoes.append("s.nome ILIKE :nome")
+        parametros["nome"] = f"%{nome}%"
+
+    if id_tipo is not None:
+        condicoes.append("s.id_tipo = :id_tipo")
+        parametros["id_tipo"] = int(id_tipo)
+
+    if orgao:
+        condicoes.append("s.orgao_responsavel ILIKE :orgao")
+        parametros["orgao"] = f"%{orgao}%"
+
+    if endereco:
+        condicoes.append("s.endereco ILIKE :endereco")
+        parametros["endereco"] = f"%{endereco}%"
+
+    if latitude is not None:
+        condicoes.append("s.latitude = :latitude")
+        parametros["latitude"] = float(latitude)
+
+    if longitude is not None:
+        condicoes.append("s.longitude = :longitude")
+        parametros["longitude"] = float(longitude)
+
+    if horario:
+        condicoes.append("s.horario_funcionamento ILIKE :horario")
+        parametros["horario"] = f"%{horario}%"
+
+    if telefone:
+        condicoes.append("s.telefone ILIKE :telefone")
+        parametros["telefone"] = f"%{telefone}%"
+
+    sql = """
+        SELECT s.id_servico, s.nome, t.nome AS tipo, s.orgao_responsavel, s.telefone, s.ativo
+        FROM servico_publico s
+        JOIN tipo_servico t ON s.id_tipo = t.id_tipo
+    """
+
+    if condicoes:
+        sql += " WHERE " + " AND ".join(condicoes)
+
+    sql += " ORDER BY s.id_servico"
+
+    with engine.connect() as connection:
+        result = connection.execute(text(sql), parametros)
+        return result.fetchall()

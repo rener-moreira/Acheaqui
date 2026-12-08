@@ -1,8 +1,8 @@
-import tkinter as tk 
+import tkinter as tk
+import re
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico
-from sqlalchemy.exc import DataError
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos
 
 #Icones - Adiciona icones para a tela de login 
 
@@ -90,6 +90,9 @@ def tela_user(janela):
      entrada_email.delete(0, tk.END)
      entrada_senha.delete(0, tk.END)
      entrada_cidade.delete(0, tk.END)
+     entrada_data.delete(0, tk.END)
+     entrada_estado.delete(0, tk.END)
+
 
      messagem.configure(text="Tela Limpa")
     
@@ -131,7 +134,7 @@ def tela_servicos(janela):
     entrada_orgao = criar_campo("Órgão:", 2, 0)
     entrada_endereco = criar_campo("Endereço:", 2, 2)
     entrada_latitude = criar_campo("Latitude:", 3, 0)
-    entrada_longitude = criar_campo("Longitude", 3, 2)
+    entrada_longitude = criar_campo("Longitude:", 3, 2)
     entrada_horario = criar_campo("Horário:", 4, 0)
     entrada_telefone = criar_campo("Telefone:", 4, 2)
 
@@ -150,10 +153,191 @@ def tela_servicos(janela):
     tabela.column("ativo", width=60, anchor="center")
     tabela.grid(row= 6, column= 0, columnspan= 4, sticky="nsew")
 
-    dados = ler_servicos()
-    for row in dados:
-        tabela.insert("", "end", values=tuple(row))
+    def atualizar_tabela(filtros=None):
+        tabela.delete(*tabela.get_children())
+        rows = filtrar_servicos(**filtros) if filtros else ler_servicos()
+        for row in rows:
+            tabela.insert("", "end", values=tuple(row))
 
+    def buscar():
+        id_texto = entrada_id.get().strip()
+        lat_texto = entrada_latitude.get().strip().replace(",", ".")
+        lon_texto = entrada_longitude.get().strip().replace(",", ".")
+        tipo_selecionado = combo_tipo.get()
+
+        try:
+            id_num = int(id_texto) if id_texto else None
+            lat_num = float(lat_texto) if lat_texto else None
+            lon_num = float(lon_texto) if lon_texto else None
+        except ValueError:
+            messagebox.showwarning(
+                "Atenção",
+                "ID deve ser um número inteiro e Latitude/Longitude devem ser números válidos.",
+                parent=nova,
+            )
+            return
+
+        filtros = {
+            "id_servico": id_num,
+            "nome": entrada_nome.get().strip() or None,
+            "id_tipo": tipos[tipo_selecionado] if tipo_selecionado else None,
+            "orgao": entrada_orgao.get().strip() or None,
+            "endereco": entrada_endereco.get().strip() or None,
+            "latitude": lat_num,
+            "longitude": lon_num,
+            "horario": entrada_horario.get().strip() or None,
+            "telefone": entrada_telefone.get().strip() or None,
+        }
+        atualizar_tabela(filtros)
+    
+    def inserir():
+        dados = ler_campos()
+        if dados is None:
+            return
+        if inserir_servico(*dados):
+            messagebox.showinfo("Sucesso", "Serviço cadastrado.", parent=nova)
+            atualizar_tabela()
+        else:
+            messagebox.showerror(
+                "Erro",
+                "Não foi possível cadastrar. Verifique se o serviço já existe e se os valores são válidos.",
+                parent=nova,
+            )
+    
+    def validar_dados_servico(nome, endereco, lat_num, lon_num, telefone):
+        if len(nome) < 3:
+            messagebox.showwarning("Atenção", "Informe um nome válido para o serviço (mínimo 3 caracteres).", parent=nova)
+            return False
+
+        if len(endereco) < 5:
+            messagebox.showwarning("Atenção", "Informe um endereço válido (mínimo 5 caracteres).", parent=nova)
+            return False    
+
+        if not (-90 <= lat_num <= 90):
+            messagebox.showwarning("Atenção", "Latitude deve estar entre -90 e 90.", parent=nova)
+            return False
+
+        if not (-180 <= lon_num <= 180):
+            messagebox.showwarning("Atenção", "Longitude deve estar entre -180 e 180.", parent=nova)
+            return False
+
+        if len(telefone) > 20 or not re.fullmatch(r"[0-9()\-\s+]+", telefone):
+            messagebox.showwarning(
+                "Atenção",
+                "Telefone inválido. Use formato como (88) 3412-1001 ou apenas números (até 20 caracteres).",
+                parent=nova,
+            )
+            return False
+
+        apenas_digitos = re.sub(r"\D", "", telefone)
+        if len(apenas_digitos) < 8:
+            messagebox.showwarning("Atenção", "Informe um telefone com pelo menos 8 dígitos.", parent=nova)
+            return False
+
+        return True
+
+    def ler_campos():
+            nome = entrada_nome.get().strip()
+            tipo = combo_tipo.get()
+            orgao = entrada_orgao.get().strip()
+            endereco = entrada_endereco.get().strip()
+            latitude = entrada_latitude.get().strip().replace(",", ".")
+            longitude = entrada_longitude.get().strip().replace(",", ".")
+            horario = entrada_horario.get().strip()
+            telefone = entrada_telefone.get().strip()
+
+            if not all([nome, tipo, orgao, endereco, latitude, longitude, telefone]):
+                messagebox.showwarning("Atenção", "Preencha todos os campos obrigatórios.", parent=nova)
+                return None
+
+            try:
+                lat_num = float(latitude)
+                lon_num = float(longitude)
+            except ValueError:
+                messagebox.showwarning("Atenção", "Latitude e Longitude devem ser números válidos.", parent=nova)
+                return None
+
+            if not validar_dados_servico(nome, endereco, lat_num, lon_num, telefone):
+                return None
+
+            return nome, tipos[tipo], orgao, endereco, lat_num, lon_num, horario, telefone
+
+    def editar():
+        id_servico = entrada_id.get().strip()
+        if not id_servico.isdigit():
+            messagebox.showwarning("Atenção", "Informe o ID do serviço (ou clique em uma linha da tabela).", parent=nova)
+            return
+        dados = ler_campos()
+        if dados is None:
+            return
+        if atualizar_servico(int(id_servico), *dados):
+            messagebox.showinfo("Sucesso", "Serviço atualizado.", parent=nova)
+            atualizar_tabela()
+        else:
+            messagebox.showerror("Erro", "Não foi possível atualizar. Verifique se o ID existe e se o serviço não está duplicado.", parent=nova)
+
+    def excluir():
+        id_servico = entrada_id.get().strip()
+        if not id_servico.isdigit():
+            messagebox.showwarning("Atenção", "Informe o ID do serviço (ou clique em uma linha da tabela).", parent=nova)
+            return
+        if not messagebox.askyesno("Confirmar", f"Excluir serviço {id_servico}?", parent=nova):
+            return
+        if deletar_servico(int(id_servico)):
+            messagebox.showinfo("Sucesso", "Serviço excluído.", parent=nova)
+            limpar()
+        else:
+            messagebox.showerror("Erro", "Não foi possível excluir. o ID pode não existir", parent=nova)
+
+    def limpar():
+        limpar_campos()
+        atualizar_tabela()
+
+    def limpar_campos():
+        for campo in (
+            entrada_id,
+            entrada_nome,
+            entrada_orgao,
+            entrada_endereco,
+            entrada_latitude,
+            entrada_longitude,
+            entrada_horario,
+            entrada_telefone,
+        ):
+            campo.delete(0, tk.END)
+        combo_tipo.set("")
+
+    def selecionar(event):
+        item = tabela.selection()
+        if not item:
+            return
+        dados = buscar_servico(tabela.item(item[0])["values"][0])
+        if dados is None:
+            return
+        limpar_campos()
+        entrada_id.insert(0, dados.id_servico)
+        entrada_nome.insert(0, dados.nome)
+        entrada_orgao.insert(0, dados.orgao_responsavel)
+        entrada_endereco.insert(0, dados.endereco)
+        entrada_latitude.insert(0, str(dados.latitude))
+        entrada_longitude.insert(0, str(dados.longitude))
+        entrada_horario.insert(0, dados.horario_funcionamento or "")
+        entrada_telefone.insert(0, dados.telefone)
+        combo_tipo.set(dados.tipo)
+
+    tabela.bind("<<TreeviewSelect>>", selecionar)
+
+    botoes = tk.Frame(nova)
+    botoes.grid(row=5, column=0, columnspan=4, sticky="ew", pady=8)
+    botoes.columnconfigure((0, 1, 2, 3, 4), weight=1)
+    
+    tk.Button(botoes, text="INSERIR", font=fonte, command=inserir).grid(row=0, column=0)
+    tk.Button(botoes, text="BUSCAR", font=fonte, command=buscar).grid(row=0, column=1)
+    tk.Button(botoes, text="EDITAR", font=fonte, command=editar).grid(row=0, column=2)
+    tk.Button(botoes, text="EXCLUIR", font=fonte, command=excluir).grid(row=0, column=3)
+    tk.Button(botoes, text="LIMPAR", font=fonte, command=limpar).grid(row=0, column=4)
+    
+    atualizar_tabela()
 
 #TELA PRINCIPAL
 
