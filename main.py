@@ -237,11 +237,6 @@ def tela_user(janela):
 
         entrada_busca.bind("<KeyRelease>", ao_digitar)
 
-    
-
-        
-
-
     def selecionar(event): #Seleciona e preenche os campos do formulario ao clicar na linha da tabela
         item = tabela.selection()
         if not item:
