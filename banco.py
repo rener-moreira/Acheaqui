@@ -189,7 +189,7 @@ def filtrar_servicos(
     longitude=None,
     horario=None,
     telefone=None,
-):
+    ):
     condicoes = []
     parametros = {}
 
@@ -243,3 +243,88 @@ def filtrar_servicos(
     with engine.connect() as connection:
         result = connection.execute(text(sql), parametros)
         return result.fetchall()
+
+def ler_avaliacoes():
+    with engine.connect() as connection:
+        result = connection.execute(
+            text(
+                """
+                SELECT a.id_avaliacao, u.nome AS usuario, s.nome AS servico,
+                       a.nota, a.comentario, a.data_avaliacao
+                FROM avaliacao a
+                JOIN usuario u ON a.id_user = u.id_user
+                JOIN servico_publico s ON a.id_servico = s.id_servico
+                ORDER BY a.id_avaliacao
+                """
+            )
+        )
+        return result.fetchall()
+
+def buscar_avaliacao(id_avaliacao):
+    with engine.connect() as connection:
+        result = connection.execute(
+            text(
+                """
+                SELECT a.id_avaliacao, a.id_user, a.id_servico, a.nota, a.comentario, a.data_avaliacao
+                FROM avaliacao a
+                WHERE a.id_avaliacao = :id
+                """
+            ),
+            {"id": int(id_avaliacao)},
+        )
+        return result.fetchone()
+
+def inserir_avaliacao(id_user, id_servico, nota, comentario=None):
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO avaliacao (id_user, id_servico, nota, comentario)
+                    VALUES (:id_user, :id_servico, :nota, :comentario)
+                    """
+                ),
+                {
+                    "id_user": int(id_user),
+                    "id_servico": int(id_servico),
+                    "nota": int(nota),
+                    "comentario": comentario or None,
+                },
+            )
+            return True
+    except (IntegrityError, DataError, ValueError):
+        return False
+
+def atualizar_avaliacao(id_avaliacao, id_user, id_servico, nota, comentario=None):
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(
+                text(
+                    """
+                    UPDATE avaliacao
+                    SET id_user=:id_user, id_servico=:id_servico, nota=:nota, comentario=:comentario
+                    WHERE id_avaliacao=:id
+                    """
+                ),
+                {
+                    "id": int(id_avaliacao),
+                    "id_user": int(id_user),
+                    "id_servico": int(id_servico),
+                    "nota": int(nota),
+                    "comentario": comentario or None,
+                },
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
+
+def deletar_avaliacao(id_avaliacao):
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(
+                text("DELETE FROM avaliacao WHERE id_avaliacao=:id"),
+                {"id": int(id_avaliacao)},
+            )
+            return result.rowcount > 0
+    except (IntegrityError, DataError, ValueError):
+        return False
