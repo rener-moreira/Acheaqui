@@ -2,7 +2,7 @@ import tkinter as tk
 import re
 from tkinter import ttk, messagebox
 from icones import criar_icone
-from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos
+from banco import ler_user, inserte, atualizar, deletar, ler_servicos, ler_tipos, inserir_servico, deletar_servico, buscar_servico, atualizar_servico, filtrar_servicos, ler_avaliacoes, buscar_avaliacao, inserir_avaliacao, atualizar_avaliacao, deletar_avaliacao
 
 #Icones - Adiciona icones para a tela de login 
 
@@ -439,3 +439,34 @@ bt_den.grid(row=2, column=1, sticky="nsew", padx=10, pady=10)
 
 
 janela.mainloop()
+
+def tela_avaliacoes(janela):
+    nova = tk.Toplevel(janela)
+    nova.title("Avaliações de Acessibilidade")
+    nova.geometry("820x460")
+    nova.columnconfigure((1, 3), weight=1)
+    nova.rowconfigure(5, weight=1)
+
+    fonte = ("Arial", 12, "bold")
+
+    def criar_campo(texto, linha, coluna):
+        tk.Label(nova, text=texto, font=fonte).grid(row=linha, column=coluna, sticky="e", padx=5, pady=3)
+        entrada = tk.Entry(nova, width=25)
+        entrada.grid(row=linha, column=coluna + 1, sticky="ew", padx=5, pady=3)
+        return entrada
+
+    entrada_id = criar_campo("ID:", 0, 0)
+    entrada_id_user = criar_campo("ID Usuário:", 1, 0)
+    entrada_id_servico = criar_campo("ID Serviço:", 1, 2)
+    entrada_nota = criar_campo("Nota (1 a 5):", 2, 0)
+    entrada_comentario = criar_campo("Comentário:", 2, 2)
+
+    colunas = ("id", "usuario", "servico", "nota", "comentario", "data")
+    tabela = ttk.Treeview(nova, columns=colunas, show="headings")
+    for coluna in colunas:
+        tabela.heading(coluna, text=coluna.capitalize())
+        tabela.column(coluna, width=120)
+    tabela.column("id", width=45, anchor="center")
+    tabela.column("nota", width=65, anchor="center")
+    tabela.column("data", width=100, anchor="center")
+    tabela.grid(row=5, column=0, columnspan=4, sticky="nsew")
