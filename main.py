@@ -21,11 +21,6 @@ def tela_user(janela):
     nova.columnconfigure((0, 1, 2, 3), weight=1)
     
 
-    #Label de Messagem -> Mensagens de SUCESSO e ERRO 
-
-    messagem = tk.Label(nova, text="Rener LINDO", font=("Arial", 20, "bold"))
-    messagem.grid(row=7, column=0, columnspan=4)
-
     # 1 -> Labels e Entry para receber dados dos usuários
 
     id_user = tk.Label(nova, text="ID:", font=("Arial", 12, "bold"))
@@ -71,18 +66,91 @@ def tela_user(janela):
     estado.grid(row=3, column=2)
     entrada_estado.grid(row=3, column=3)
 
+    id = entrada_id.get()
+    nome = entrada_nome.get().strip()
+    email = entrada_email.get().strip()
+    senha = entrada_senha.get()
+    cidade = entrada_cidade.get().strip()
+    data = entrada_data.get().strip()
+    estado = entrada_estado.get().strip().upper() 
+
+    #Funções de auxilio
+
+    def acao_inserir():
+        nome = entrada_nome.get()
+        email = entrada_email.get()
+        senha = entrada_senha.get()
+        cidade = entrada_cidade.get()
+        data = entrada_data.get().strip()
+        estado = entrada_estado.get().strip().upper() 
+
+        if not all([nome, email, senha, cidade, data, estado]):
+            messagebox.showwarning("Atenção", "Preencha todos os campos!", parent=nova) 
+            return
+
+        if len(estado) != 2:
+            messagebox.showwarning("Atenção", "Use APENAS a sigla do estado. Ex: CE!", parent=nova)
+
+        if len(senha) < 8:
+            messagebox.showwarning("Atenção", "A senha deve ter no mínimo 8 caracteres.", parent=nova)
+            return        
+        
+        ok = inserte(nome, email, senha, cidade, data, estado)
+
+        if ok:
+            atualizar_tabela()
+            messagebox.showinfo("Sucesso", "Usuario cadastrado com sucesso!!", parent=nova)
+        else: 
+            messagebox.showerror("Erro", "Não foi possível cadastrar. Confira os dados (e-mail já usado,data AAAA-MM-DD, idade mínima de 13 anos).",
+            parent=nova)
+
+
+
+    def acao_editar():
+        identificação = entrada_id.get()
+        nome = entrada_nome.get()
+        email = entrada_email.get()
+        senha = entrada_senha.get()
+        cidade = entrada_cidade.get()
+        data = entrada_data.get().strip()
+        estado = entrada_estado.get().strip().upper()
+        if not identificação:
+            
+        atualizar(nome, email, senha, cidade, data, estado)
+        atualizar_tabela()
+        messagebox.showinfo("Sucesso", "Usuario atualizado com sucesso!!", parent=nova)
+
+    def acao_excluir():
+        if not entrada_id.get():
+            messagebox.showwarning("Atenção", "Selecione um usuário para excluir.", parent=nova)
+            return
+
+        confirmar = messagebox.askyesno("Confirmar Exclusão", "Tem certeza que deseja excluir este usuário?", parent=nova)
+
+        if confirmar:
+            deletar(entrada_id.get())
+            atualizar_tabela()
+            messagebox.showinfo("Sucesso", "Usuário excluído!", parent=nova)
+
+
+
     #BOTÕES -> Executam as Funções no Banco (banco.py)
     # Cria BOTÕES DE: INSERIR, EXCLUIR, EDITAR E LIMPAR 
 
-    inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:inserte(entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
-    editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:atualizar( entrada_id.get(),entrada_nome.get(), entrada_email.get(), entrada_senha.get(), entrada_cidade.get(), entrada_data.get(), entrada_estado.get()))
-    excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:deletar(entrada_id.get()))
+    inserir = tk.Button(nova, text="INSERIR", font=("Arial", 12, "bold"), command=lambda:acao_inserir())
+    editar = tk.Button(nova, text="EDITAR", font=("Arial", 12, "bold"), command=lambda:acao_editar())
+    excluir = tk.Button(nova, text="EXCLUIR", font=("Arial", 12, "bold"), command=lambda:acao_excluir())
     limpar = tk.Button(nova, text="LIMPAR", font=("Arial", 12, "bold"), command=lambda:limpar_tela())
 
     inserir.grid(row=4, column=0)
     editar.grid(row=4, column=1)
     excluir.grid(row=4, column=2)
     limpar.grid(row=4, column=3)
+
+    def atualizar_tabela():
+        tabela.delete(*tabela.get_children())
+        for row in ler_user():
+            tabela.insert("", "end", values=tuple(row))
 
     def limpar_tela():
      entrada_id.delete(0, tk.END)
@@ -94,7 +162,7 @@ def tela_user(janela):
      entrada_estado.delete(0, tk.END)
 
 
-     messagem.configure(text="Tela Limpa")
+     messagebox.showinfo("Sucesso", "Todos os campos do formulário foram limpos com sucesso.", parent=nova)
     
 
     #Tabela do banco - Função (Buscar)
@@ -109,9 +177,7 @@ def tela_user(janela):
     tabela.column("ativo", width=60, anchor="center")
     tabela.grid(row= 5, column= 0, columnspan= 4, sticky="nsew")
 
-    dados = ler_user()
-    for row in dados:
-        tabela.insert("", "end", values=tuple(row))
+    atualizar_tabela()
 
 #TELA de serviços
 def tela_servicos(janela):
