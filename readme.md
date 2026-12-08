@@ -97,4 +97,4 @@ python main.py
 ## Divisão de Contribuições
 
 - **Francisco Rener Moreira da Silva:** modelagem inicial, introdução, menu principal e implementação completa da tela e operações de **Usuários**.
-- **Yanomã Duarte Freitas:** descrição do domínio, implementação completa das telas e operações de **Serviços Públicos** e **Avaliações**, e revisão dos scripts SQL e documentação final.
+- **Yanomã Duarte Freitas:** descrição do domínio, implementação completa das telas e operações de **Serviços Públicos** e **Avaliações**, e revisão dos scripts SQL.
